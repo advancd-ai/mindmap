@@ -68,6 +68,7 @@ export class LocalGitProvider implements GitProvider {
       await git.init();
       await git.addConfig('user.name', this.authorName, false, 'local');
       await git.addConfig('user.email', this.authorEmail, false, 'local');
+      await git.addConfig('core.fileMode', 'false', false, 'local');
 
       await fs.writeFile(path.join(this.repoPath, 'README.md'), '# Mindmap Repository\n');
       await git.add(['README.md']);
@@ -76,6 +77,7 @@ export class LocalGitProvider implements GitProvider {
       try {
         await git.addConfig('user.name', this.authorName, false, 'local');
         await git.addConfig('user.email', this.authorEmail, false, 'local');
+        await git.addConfig('core.fileMode', 'false', false, 'local');
       } catch (error) {
         console.warn('⚠️ Failed to set git config, continuing', error);
       }
