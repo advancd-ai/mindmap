@@ -5,10 +5,13 @@
 import type { Node } from '../store/mindmap';
 
 /**
- * Get the display dimensions of a node considering collapsed state
+ * Get the display dimensions of a node considering collapsed / LOD-compact state
  */
-export function getNodeDisplayDimensions(node: Node): { w: number; h: number } {
-  if (node.collapsed) {
+export function getNodeDisplayDimensions(
+  node: Node,
+  options?: { lodCompact?: boolean }
+): { w: number; h: number } {
+  if (node.collapsed || options?.lodCompact) {
     return { w: 180, h: 50 };
   }
   return { w: node.w, h: node.h };

@@ -7,13 +7,15 @@ services:
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 3
     networks:
-      - stock-network
+      - mindmap-network
 
   # Backend API
   api:
@@ -54,6 +56,8 @@ services:
       - PLAYWRIGHT_MAX_CONTEXTS=${PLAYWRIGHT_MAX_CONTEXTS:-5}
       # PDF cache settings
       - PDF_CACHE_TTL=${PDF_CACHE_TTL:-3600}
+    ports:
+      - "8787:8787"
     volumes:
       # Persist local git repositories on the host when using GIT_PROVIDER=local
       - ${LOCAL_GIT_ROOT_HOST:-./data/repos}:${LOCAL_GIT_ROOT:-/data/repos}
@@ -67,7 +71,7 @@ services:
       retries: 3
       start_period: 40s
     networks:
-      - stock-network
+      - mindmap-network
 
   # Frontend
   frontend:
@@ -75,10 +79,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=${VITE_API_URL:-https://mindmap-api.ziin.ai}
-        - VITE_ADSENSE_ENABLED=${VITE_ADSENSE_ENABLED:-true}
+        - VITE_API_URL=${VITE_API_URL:-/api}
+        - VITE_ADSENSE_ENABLED=${VITE_ADSENSE_ENABLED:-false}
     container_name: mindmap-frontend
     restart: unless-stopped
+    ports:
+      - "3000:80"
     depends_on:
       - api
     healthcheck:
@@ -87,11 +93,11 @@ services:
       timeout: 10s
       retries: 3
     networks:
-      - stock-network
+      - mindmap-network
 
 networks:
-  stock-network:
-    external: true
+  mindmap-network:
+    driver: bridge
 
 volumes:
   redis-data:

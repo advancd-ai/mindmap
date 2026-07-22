@@ -11,6 +11,11 @@ import {
 import { getEdgePath, getLabelPosition } from '../utils/edgeHelpers';
 import { getNodeAnchorPosition } from '../utils/anchorHelpers';
 import { getNodeDisplayDimensions } from '../utils/nodeHelpers';
+import {
+  type ZoomBand,
+  shouldCompactForLod,
+  FOCUS_DIM_OPACITY,
+} from '../utils/zoomLod';
 import './Edge.css';
 
 interface EdgeProps {
@@ -18,6 +23,8 @@ interface EdgeProps {
   sourceNode: Node;
   targetNode: Node;
   isSelected?: boolean;
+  lodBand?: ZoomBand;
+  isFocusDimmed?: boolean;
   onClick?: (e: React.MouseEvent) => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -27,7 +34,9 @@ export default function Edge({
   edge, 
   sourceNode, 
   targetNode, 
-  isSelected, 
+  isSelected,
+  lodBand = 'near',
+  isFocusDimmed = false,
   onClick,
   onDoubleClick,
   onContextMenu
@@ -35,9 +44,13 @@ export default function Edge({
   if (edge.category === 'summary' || edge.category === 'boundary') {
     return null;
   }
-  // Get display dimensions considering collapsed state
-  const sourceDim = getNodeDisplayDimensions(sourceNode);
-  const targetDim = getNodeDisplayDimensions(targetNode);
+  // Get display dimensions considering collapsed / LOD-compact state
+  const sourceDim = getNodeDisplayDimensions(sourceNode, {
+    lodCompact: shouldCompactForLod(sourceNode, lodBand),
+  });
+  const targetDim = getNodeDisplayDimensions(targetNode, {
+    lodCompact: shouldCompactForLod(targetNode, lodBand),
+  });
 
   const defaultSource = {
     x: sourceNode.x + sourceDim.w / 2,
@@ -128,6 +141,7 @@ export default function Edge({
   const edgeClasses = [
     'edge',
     isSelected ? 'selected' : '',
+    isFocusDimmed ? 'focus-dimmed' : '',
     sourceNode.collapsed ? 'from-collapsed' : '',
     targetNode.collapsed ? 'to-collapsed' : '',
     `edge-${pathType}`,
@@ -139,6 +153,7 @@ export default function Edge({
     <g
       className={edgeClasses}
       data-kind={category}
+      opacity={isFocusDimmed ? FOCUS_DIM_OPACITY : 1}
       style={
         {
           '--edge-hover-width': strokeWidth + 0.75,

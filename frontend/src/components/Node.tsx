@@ -18,6 +18,13 @@ import MarkdownRenderer from './MarkdownRenderer';
 import RichEditorRenderer from './RichEditorRenderer';
 import AppleIcon from './AppleIcon';
 import { getNodeDisplayDimensions, getCollapsedTitle } from '../utils/nodeHelpers';
+import {
+  type ZoomBand,
+  shouldCompactForLod,
+  shouldHideEmbedBody,
+  shouldSimplifyLabel,
+  FOCUS_DIM_OPACITY,
+} from '../utils/zoomLod';
 import './Node.css';
 import './NodeShape.css';
 
@@ -28,6 +35,8 @@ interface NodeProps {
   isConnecting: boolean;
   isConnectionSource: boolean;
   allowSelectWhileConnecting?: boolean;
+  lodBand?: ZoomBand;
+  isFocusDimmed?: boolean;
   onSelect: (e: React.MouseEvent) => void;
   onDragStart: (e: React.MouseEvent) => void;
   onStartConnection: (e: React.MouseEvent) => void;
@@ -63,6 +72,8 @@ export default function Node({
   isConnecting,
   isConnectionSource,
   allowSelectWhileConnecting = false,
+  lodBand = 'near',
+  isFocusDimmed = false,
   onSelect,
   onDragStart,
   onStartConnection,
@@ -106,8 +117,15 @@ export default function Node({
   // Check if node is in text mode (no contentType or contentType is not 'markdown'/'richeditor')
   const isTextMode = !node.contentType || (node.contentType !== 'markdown' && node.contentType !== 'richeditor');
 
+  const lodCompact = shouldCompactForLod(node, lodBand);
+  const hideEmbedBody = shouldHideEmbedBody(lodBand) && Boolean(node.embedUrl);
+  const simplifyLabel = shouldSimplifyLabel(lodBand);
+  const showCompactContent = node.collapsed || lodCompact;
+
   // Calculate display dimensions
-  const { w: displayWidth, h: displayHeight } = getNodeDisplayDimensions(node);
+  const { w: displayWidth, h: displayHeight } = getNodeDisplayDimensions(node, {
+    lodCompact,
+  });
 
   const getCursor = () => {
     if (isConnecting) return 'crosshair';
@@ -122,7 +140,7 @@ export default function Node({
   };
 
   return (
-    <g>
+    <g opacity={isFocusDimmed ? FOCUS_DIM_OPACITY : 1}>
       {/* Type Icon - top left (outside main group for better event handling) */}
       <NodeTypeIcon node={node} x={node.x} y={node.y} />
 
@@ -130,7 +148,9 @@ export default function Node({
       <g
         className={`node ${isSelected ? 'selected' : ''} ${isDragging ? 'dragging' : ''} ${
           isConnectionSource ? 'connecting' : ''
-        } ${node.collapsed ? 'collapsed' : ''}`}
+        } ${node.collapsed ? 'collapsed' : ''} ${lodCompact ? 'lod-compact' : ''} ${
+          isFocusDimmed ? 'focus-dimmed' : ''
+        }`}
         data-shape={node.nodeType || 'rect'}
         onClick={(e) => {
           if (e.detail === 1) {
@@ -201,7 +221,7 @@ export default function Node({
         />
 
         {/* Editor Type Label - 인라인 편집 중일 때 표시 */}
-        {isEditing && !node.collapsed && editorType && (
+        {isEditing && !showCompactContent && editorType && (
           <foreignObject
             x={node.x}
             y={node.y + 8}
@@ -251,7 +271,7 @@ export default function Node({
         )}
 
         {/* Edit Button - Overlay 구조: 노드가 선택되었을 때, showEditButton이 true일 때, 인라인 편집 중이 아닐 때 */}
-        {isSelected && !node.collapsed && onEditClick && showEditButton && !isEditing && (
+        {isSelected && !showCompactContent && onEditClick && showEditButton && !isEditing && (
           <foreignObject
             x={node.x + displayWidth - 28}
             y={node.y + 6}
@@ -276,7 +296,7 @@ export default function Node({
         )}
 
         {/* Node header - Editor mode switcher (only in text mode) */}
-        {isTextMode && isSelected && !node.collapsed && (onSwitchToRichEditor || onSwitchToMarkdown) && (
+        {isTextMode && isSelected && !showCompactContent && (onSwitchToRichEditor || onSwitchToMarkdown) && (
           <foreignObject
             x={node.x}
             y={node.y + (onEditClick ? 36 : 0)}
@@ -389,8 +409,8 @@ export default function Node({
               overflow: 'hidden',
             }}
           >
-            {node.collapsed ? (
-              // Collapsed: show simple text preview
+            {showCompactContent || simplifyLabel ? (
+              // Collapsed / Far LOD: simple text (+ media hint when compacting embeds)
               <div
                 style={{
                   width: '100%',
@@ -405,9 +425,24 @@ export default function Node({
                   fontWeight: '600',
                   color: '#111827',
                   textAlign: node.textAlign || 'left',
+                  gap: '6px',
                 }}
               >
-                {getCollapsedTitle(node.label)}
+                {lodCompact && node.embedType ? (
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      color: '#64748b',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.02em',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {node.embedType}
+                  </span>
+                ) : null}
+                {getCollapsedTitle(node.label, lodCompact ? 18 : 40)}
               </div>
             ) : isTextMode ? (
               // Text mode: show plain text
@@ -448,8 +483,8 @@ export default function Node({
           </div>
         </foreignObject>
 
-        {/* Embedded content - only show when not collapsed */}
-        {node.embedUrl && !node.collapsed && (
+        {/* Embedded content - only show when not collapsed and Near LOD */}
+        {node.embedUrl && !node.collapsed && !hideEmbedBody && (
           <foreignObject
             x={node.x + 8}
             y={node.y + 35}
@@ -609,7 +644,7 @@ export default function Node({
       )}
 
       {/* Resize handles - show when selected and not collapsed */}
-      {isSelected && !isConnecting && !node.collapsed && onResizeStart && (() => {
+      {isSelected && !isConnecting && !showCompactContent && onResizeStart && (() => {
         console.log('🔲 Rendering ResizeHandles for node:', node.id, 'displaySize:', displayWidth, displayHeight);
         return (
           <ResizeHandles 

@@ -42,6 +42,9 @@ DEV_MODE=true
 
 ### 3. Docker Compose 실행
 
+루트 `docker-compose.yml`은 자체 bridge 네트워크(`mindmap-network`)를 사용합니다.  
+외부 네트워크(`stock-network` 등)를 미리 만들 필요 없습니다.
+
 ```bash
 # 모든 서비스 빌드 및 실행
 docker-compose up -d
@@ -58,11 +61,26 @@ docker-compose logs -f redis
 
 ### 4. 서비스 접속
 
-- **Frontend**: https://localhost (HTTP는 자동으로 HTTPS로 리다이렉트)
-- **Backend API**: https://localhost/api
-- **Redis**: localhost:6379 (내부 네트워크에서만 접근 가능)
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8787
+- **Health**: http://localhost:8787/health
+- **Redis**: localhost:6379
 
-**참고**: 자체 서명 인증서를 사용하는 경우 브라우저에서 보안 경고가 나타납니다. 개발 환경에서는 "고급 설정" → "계속 진행"을 클릭하세요.
+로컬 독립 테스트 권장 `.env` 예시:
+
+```bash
+cp .env.example .env
+# DEV_MODE=true, GIT_PROVIDER=local, VITE_API_URL=/api
+```
+
+`VITE_API_URL`은 **프론트 이미지 빌드 시점에 고정**됩니다.  
+Guest 로그인이 `https://mindmap-api.ziin.ai` 로 나가면 예전 이미지이므로 프론트를 다시 빌드하세요:
+
+```bash
+docker compose up -d --build frontend
+```
+
+Docker에서는 브라우저가 `http://localhost:3000/api/...` 로 호출하고, frontend nginx가 `api:8787`로 프록시합니다 (CORS 없음).
 
 ## 주요 명령어
 
@@ -93,22 +111,11 @@ docker-compose exec redis sh
 
 ## 서비스 구조
 
-- **nginx**: HTTPS 리버스 프록시 (포트 80, 443)
-- **redis**: 세션 및 캐시 저장소 (포트 6379 - 내부 네트워크만)
-- **api**: Node.js 기반 백엔드 API (내부 네트워크만, nginx를 통해 접근)
-- **frontend**: React 기반 프론트엔드 (내부 네트워크만, nginx를 통해 접근)
+- **redis**: 세션 및 캐시 (호스트 `6379`)
+- **api**: Node.js 백엔드 (호스트 `8787`)
+- **frontend**: React 프론트엔드 (호스트 `3000` → 컨테이너 `80`)
 
-### 네트워크 구조
-
-```
-인터넷
-  ↓
-nginx (포트 80, 443)
-  ├─ / → frontend:80
-  └─ /api → api:8787
-```
-
-모든 트래픽은 nginx를 통해 라우팅되며, Frontend와 API는 외부에서 직접 접근할 수 없습니다.
+모든 서비스는 Compose가 생성하는 `mindmap-network` bridge에 연결되어 로컬에서 독립 실행됩니다.
 
 ## 개발 모드
 

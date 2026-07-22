@@ -32,6 +32,12 @@ import AppleIcon from './AppleIcon';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
 import './MindMapCanvas.css';
 import { getNodeAnchorPosition } from '../utils/anchorHelpers';
+import {
+  getZoomBand,
+  buildFocusNodeIds,
+  isNodeFocusDimmed,
+  isEdgeFocusDimmed,
+} from '../utils/zoomLod';
 
 interface MindMapCanvasProps {
   isReadOnly?: boolean;
@@ -516,6 +522,9 @@ export default function MindMapCanvas({
   const standardEdges = map.edges.filter(
     (edge) => edge.category !== 'boundary'
   );
+
+  const lodBand = getZoomBand(zoom);
+  const focusNodeIds = buildFocusNodeIds(selectedNodeId, map.edges);
 
   // Convert screen coordinates to SVG coordinates
   const screenToSVG = (screenX: number, screenY: number) => {
@@ -2914,6 +2923,8 @@ export default function MindMapCanvas({
               sourceNode={source}
               targetNode={target}
               isSelected={selectedEdgeId === edge.id}
+              lodBand={lodBand}
+              isFocusDimmed={isEdgeFocusDimmed(source.id, target.id, focusNodeIds)}
               onClick={(e) => handleEdgeSelect(e, edge.id)}
               onDoubleClick={(e) => handleEdgeDoubleClick(e, edge.id)}
               onContextMenu={(e) => handleEdgeContextMenu(e, edge.id)}
@@ -2960,6 +2971,8 @@ export default function MindMapCanvas({
             isConnecting={isConnecting}
             isConnectionSource={connectingFrom === node.id}
             allowSelectWhileConnecting={connectionMode === 'auto'}
+            lodBand={lodBand}
+            isFocusDimmed={isNodeFocusDimmed(node.id, focusNodeIds)}
             onSelect={(e) => handleNodeSelect(e, node.id)}
             onDragStart={(e) => handleNodeDrag(e, node.id)}
             onStartConnection={(e) => handleStartConnection(e, node.id)}
