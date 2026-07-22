@@ -99,9 +99,12 @@ See also `frontend/src/vite-env.d.ts`.
 
 The production image is static assets (nginx). **`VITE_*` is not baked into the JS bundle.** At container start, `frontend/docker-entrypoint.sh` runs `jq` and writes **`/usr/share/nginx/html/runtime-config.js`**, which sets `window.__RUNTIME_CONFIG__` before the app loads (`index.html` loads this script first). The app reads runtime values in `frontend/src/config/runtime.ts` (with fallback to `import.meta.env` for local dev).
 
-- **Docker Compose:** set `VITE_API_URL` and `VITE_ADSENSE_ENABLED` under **`environment:`** for the `frontend` service (see root `docker-compose.yml`). No frontend rebuild needed when only these change — restart the container.
-- **Kubernetes:** set `VITE_API_URL` / `VITE_ADSENSE_ENABLED` in `mindmap-config` and wire them in `frontend-deployment.yaml` (already configured).
+- **Docker Compose:** set `VITE_API_URL` and `VITE_ADSENSE_ENABLED` under **`environment:`** for the `frontend` service (see root `docker-compose.yml`). No frontend rebuild needed when only these change — restart the container. Set **`API_UPSTREAM=api:8787`** so the frontend nginx proxies `/api` to the Compose `api` service (required for `VITE_API_URL=/api`).
+- **Kubernetes:** do **not** set `API_UPSTREAM` (or leave empty). Hardcoding `proxy_pass http://api:8787` crashes the pod with `host not found in upstream "api"`. Route `/api` via Ingress/Gateway to `mindmap-api-service`, and set `VITE_API_URL` to `/api` or your public API origin.
+- **Kubernetes:** set `VITE_API_URL` / `VITE_ADSENSE_ENABLED` in `mindmap-config` and wire them in `frontend-deployment.yaml` where used.
 - `VITE_DEV_MODE` is only for local `npm run dev`; it is not generated in `runtime-config.js`.
+
+| `API_UPSTREAM` | No | Frontend container only. Host:port for nginx `/api/` proxy (Compose: `api:8787`). **Unset in Kubernetes.** |
 
 ---
 

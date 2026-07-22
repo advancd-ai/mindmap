@@ -92,6 +92,8 @@ services:
       - VITE_APP_VERSION=${VITE_APP_VERSION:-}
       - VITE_GIT_SHA=${VITE_GIT_SHA:-}
       - VITE_BUILD_TIME=${VITE_BUILD_TIME:-}
+      # Same-origin /api → backend (Compose service name). Do NOT set in Kubernetes.
+      - API_UPSTREAM=${API_UPSTREAM:-api:8787}
     depends_on:
       - api
     healthcheck:

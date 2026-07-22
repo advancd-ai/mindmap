@@ -71,6 +71,7 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-http://localhost:8787}
       - VITE_ADSENSE_ENABLED=${VITE_ADSENSE_ENABLED:-true}
+      - API_UPSTREAM=${API_UPSTREAM:-api:8787}
     depends_on:
       - api
     healthcheck:

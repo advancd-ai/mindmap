@@ -22,6 +22,8 @@ spec:
         - name: frontend
           image: ghcr.io/advancd-ai/mindmap-frontend:latest
           imagePullPolicy: Always
+          # Do not set API_UPSTREAM here — that hostname is Compose-only ("api").
+          # Ingress routes /api → mindmap-api-service; set VITE_API_URL via ConfigMap if needed.
           ports:
             - containerPort: 80
               name: http
