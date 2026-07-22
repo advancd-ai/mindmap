@@ -131,6 +131,25 @@ VITE_API_URL=https://api.yourdomain.com ./build.sh your-registry v1.0.0
 
 #### 1. Build and Push Images
 
+##### GitHub Actions → GHCR (recommended)
+
+Push to `main` (when `api/` or `frontend/` changes), push a `v*` tag, or run **Build and Publish Docker Images** manually.
+
+Images are published to GitHub Container Registry:
+
+```bash
+# Pull
+docker pull ghcr.io/ziin-ai/mindmap-api:latest
+docker pull ghcr.io/ziin-ai/mindmap-frontend:latest
+
+# Auth (private packages)
+echo $GITHUB_TOKEN | docker login ghcr.io -u USERNAME --password-stdin
+```
+
+Package pages: GitHub repo → **Packages**.
+
+##### Manual build
+
 ```bash
 # Build images
 cd /path/to/mindmap
@@ -151,8 +170,9 @@ docker push your-registry/mindmap-frontend:latest
 Edit `deployment/kubernetes/*.yaml` files and replace `mindmap-api:latest` and `mindmap-frontend:latest` with your registry URLs:
 
 ```yaml
-image: your-registry/mindmap-api:latest
-image: your-registry/mindmap-frontend:latest
+image: ghcr.io/ziin-ai/mindmap-api:latest
+image: ghcr.io/ziin-ai/mindmap-frontend:latest
+# or your-registry/mindmap-api:latest
 ```
 
 #### 3. Create Secrets
