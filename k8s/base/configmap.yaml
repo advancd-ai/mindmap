@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mindmap-config
+data:
+  NODE_ENV: "production"
+  PORT: "8787"
+  REDIS_URL: "redis://redis-service:6379"
+  FRONTEND_URL: "https://mindmap.example.com"
+  API_URL: "https://api.mindmap.example.com"
+  CORS_ORIGIN: "https://mindmap.example.com"
+  DEV_MODE: "false"
+  DISCORD_WEBHOOK_URL: ""
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  GIT_PROVIDER: "github"

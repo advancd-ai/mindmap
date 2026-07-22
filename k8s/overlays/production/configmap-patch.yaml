@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mindmap-config
+data:
+  # Override for your production hosts
+  FRONTEND_URL: "https://mindmap.example.com"
+  API_URL: "https://api.mindmap.example.com"
+  CORS_ORIGIN: "https://mindmap.example.com"
+  DEV_MODE: "false"
+  GIT_PROVIDER: "github"

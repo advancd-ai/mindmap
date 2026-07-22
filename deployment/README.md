@@ -119,7 +119,15 @@ The `build.sh` script automates building and optionally pushing images:
 VITE_API_URL=https://api.yourdomain.com ./build.sh your-registry v1.0.0
 ```
 
-## ☸️ Kubernetes Deployment
+## ☸️ Kubernetes / Argo CD (GitOps)
+
+Preferred deploy path:
+
+- Manifests: `k8s/base` + `k8s/overlays/production` (Kustomize)
+- Argo CD: `k8s/argocd/` — see [k8s/argocd/README.md](../k8s/argocd/README.md)
+- Images: `ghcr.io/advancd-ai/mindmap-api`, `ghcr.io/advancd-ai/mindmap-frontend`
+
+Legacy/reference manifests remain in `deployment/kubernetes/`.
 
 ### Prerequisites
 
@@ -139,8 +147,8 @@ Images are published to GitHub Container Registry:
 
 ```bash
 # Pull
-docker pull ghcr.io/ziin-ai/mindmap-api:latest
-docker pull ghcr.io/ziin-ai/mindmap-frontend:latest
+docker pull ghcr.io/advancd-ai/mindmap-api:latest
+docker pull ghcr.io/advancd-ai/mindmap-frontend:latest
 
 # Auth (private packages)
 echo $GITHUB_TOKEN | docker login ghcr.io -u USERNAME --password-stdin
@@ -170,8 +178,8 @@ docker push your-registry/mindmap-frontend:latest
 Edit `deployment/kubernetes/*.yaml` files and replace `mindmap-api:latest` and `mindmap-frontend:latest` with your registry URLs:
 
 ```yaml
-image: ghcr.io/ziin-ai/mindmap-api:latest
-image: ghcr.io/ziin-ai/mindmap-frontend:latest
+image: ghcr.io/advancd-ai/mindmap-api:latest
+image: ghcr.io/advancd-ai/mindmap-frontend:latest
 # or your-registry/mindmap-api:latest
 ```
 

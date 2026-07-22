@@ -1,0 +1,29 @@
+# Optional root Application that points at this repo's argocd apps (app-of-apps).
+# Apply once after Argo CD is installed:
+#   kubectl apply -f k8s/argocd/project.yaml
+#   kubectl apply -f k8s/argocd/application.yaml
+#
+# Or register via UI: New App → path k8s/overlays/production
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mindmap-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/advancd-ai/mindmap.git
+    targetRevision: main
+    path: k8s/argocd
+    directory:
+      include: '{application.yaml,project.yaml}'
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
