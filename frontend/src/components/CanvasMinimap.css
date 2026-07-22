@@ -1,0 +1,50 @@
+.canvas-minimap {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1100;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+.canvas-minimap svg {
+  display: block;
+  cursor: crosshair;
+  border-radius: 8px;
+}
+
+.canvas-minimap__bg {
+  fill: #f8fafc;
+}
+
+.canvas-minimap__node {
+  fill: #94a3b8;
+  stroke: none;
+}
+
+.canvas-minimap__node--media {
+  fill: #38bdf8;
+}
+
+.canvas-minimap__node--active {
+  fill: #2563eb;
+}
+
+.canvas-minimap__viewport {
+  fill: rgba(37, 99, 235, 0.12);
+  stroke: #2563eb;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .canvas-minimap {
+    left: 10px;
+    bottom: 10px;
+    transform: scale(0.9);
+    transform-origin: bottom left;
+  }
+}

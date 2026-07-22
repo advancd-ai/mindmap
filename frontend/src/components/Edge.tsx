@@ -16,6 +16,7 @@ import {
   shouldCompactForLod,
   FOCUS_DIM_OPACITY,
 } from '../utils/zoomLod';
+import { hierarchyEdgeStyle } from '../utils/hierarchy';
 import './Edge.css';
 
 interface EdgeProps {
@@ -25,6 +26,7 @@ interface EdgeProps {
   isSelected?: boolean;
   lodBand?: ZoomBand;
   isFocusDimmed?: boolean;
+  hierarchyDepth?: number;
   onClick?: (e: React.MouseEvent) => void;
   onDoubleClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -37,6 +39,7 @@ export default function Edge({
   isSelected,
   lodBand = 'near',
   isFocusDimmed = false,
+  hierarchyDepth,
   onClick,
   onDoubleClick,
   onContextMenu
@@ -88,10 +91,21 @@ export default function Edge({
   })();
 
   const style = edge.style ?? {};
+  const hierarchy =
+    hierarchyDepth !== undefined &&
+    category !== 'relationship' &&
+    !style.strokeColor &&
+    !style.strokeWidth
+      ? hierarchyEdgeStyle(hierarchyDepth)
+      : null;
   const strokeColor =
-    style.strokeColor ?? (category === 'relationship' ? '#f97316' : '#94a3b8');
+    style.strokeColor ??
+    hierarchy?.strokeColor ??
+    (category === 'relationship' ? '#f97316' : '#94a3b8');
   const baseStrokeWidth =
-    style.strokeWidth ?? (category === 'relationship' ? 1.75 : 1.5);
+    style.strokeWidth ??
+    hierarchy?.strokeWidth ??
+    (category === 'relationship' ? 1.75 : 1.5);
   const strokeWidth = isSelected ? baseStrokeWidth + 0.75 : baseStrokeWidth;
   const dashPattern = style.dashPattern?.length
     ? style.dashPattern.join(' ')

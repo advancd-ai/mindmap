@@ -1,0 +1,22 @@
+.depth-bundle-badge__bg {
+  fill: #0f172a;
+  stroke: #1e293b;
+  stroke-width: 1;
+}
+
+.depth-bundle-badge--expanded .depth-bundle-badge__bg {
+  fill: #2563eb;
+  stroke: #1d4ed8;
+}
+
+.depth-bundle-badge__label {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+
+.depth-bundle-badge:hover .depth-bundle-badge__bg {
+  filter: brightness(1.1);
+}

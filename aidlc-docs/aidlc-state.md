@@ -3,7 +3,7 @@
 ## Project Information
 - **Project Type**: Brownfield
 - **Start Date**: 2026-07-22T00:53:00+09:00
-- **Current Stage**: CONSTRUCTION - Unit 1 implemented (manual verify next)
+- **Current Stage**: CONSTRUCTION - Units 1–4 complete (manual verify next)
 - **Initiative**: Canvas Information Density & Semantic Zoom UX
 
 ## Workspace State
@@ -37,5 +37,7 @@
 - [x] Workflow Planning
 - [x] Application Design (Unit 1 — light, in construction docs)
 - [x] Construction Unit 1
-- [ ] Construction Unit 2+
+- [x] Construction Unit 2
+- [x] Construction Unit 3
+- [x] Construction Unit 4 (hierarchy)
 - [ ] Manual verification / Build and Test gate

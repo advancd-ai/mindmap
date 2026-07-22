@@ -16,14 +16,14 @@
 
 **Done when**: Manual test — zoom to ~25%, labels readable, embeds compact; select node → others dim.
 
-### Unit 2 — Hybrid assets (Phase 2)
-Card-to-Overlay + Asset Drawer using `EmbedPreview`.
+### Unit 2 — Hybrid assets (Phase 2) — **DONE**
+Card-to-Overlay + Asset Drawer using `EmbedPreview` / `AssetDrawer`.
 
-### Unit 3 — Navigation (Phase 3)
+### Unit 3 — Navigation (Phase 3) — **DONE**
 Minimap + Quick Search + mini preview.
 
-### Unit 4 — Hierarchy (Phase 4, optional)
-Depth model (infer or `parentId`) + auto-collapse by depth + edge coding.
+### Unit 4 — Hierarchy (Phase 4) — **DONE**
+Depth inferred from edges; auto-collapse depth≥3 with `+N` expand; edge hierarchy styling.
 
 ## Construction depth (Unit 1)
 - Functional Design: Standard (LOD policy + focus rules)

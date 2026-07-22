@@ -2,7 +2,7 @@
  * MindMap Canvas - SVG-based mindmap renderer
  */
 
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useMindMapStore, type Node as NodeType, type Edge as EdgeType } from '../store/mindmap';
@@ -30,6 +30,11 @@ import { getLabelPosition } from '../utils/edgeHelpers';
 import { optimisticVersionManager } from '../utils/optimisticUpdate';
 import AppleIcon from './AppleIcon';
 import DeleteConfirmDialog from './DeleteConfirmDialog';
+import EmbedPreview from './EmbedPreview';
+import AssetDrawer from './AssetDrawer';
+import CanvasMinimap from './CanvasMinimap';
+import QuickSearch from './QuickSearch';
+import DepthBundleBadge from './DepthBundleBadge';
 import './MindMapCanvas.css';
 import { getNodeAnchorPosition } from '../utils/anchorHelpers';
 import {
@@ -37,7 +42,15 @@ import {
   buildFocusNodeIds,
   isNodeFocusDimmed,
   isEdgeFocusDimmed,
+  shouldCompactForLod,
 } from '../utils/zoomLod';
+import {
+  MAX_VISIBLE_DEPTH,
+  computeNodeDepths,
+  buildChildrenMap,
+  getAutoHiddenNodeIds,
+  countBundledDescendants,
+} from '../utils/hierarchy';
 
 interface MindMapCanvasProps {
   isReadOnly?: boolean;
@@ -143,6 +156,9 @@ export default function MindMapCanvas({
     offset?: { x: number; y: number };
   } | null>(null);
   const [edgeInspectorSize, setEdgeInspectorSize] = useState<{ width: number; height: number } | null>(null);
+  const [previewEmbedNodeId, setPreviewEmbedNodeId] = useState<string | null>(null);
+  const [assetDrawerOpen, setAssetDrawerOpen] = useState(true);
+  const [expandedBranchIds, setExpandedBranchIds] = useState<Set<string>>(() => new Set());
   const handleEdgeInspectorLayout = useCallback((size: { width: number; height: number }) => {
     setEdgeInspectorSize((prev) =>
       prev && prev.width === size.width && prev.height === size.height ? prev : size
@@ -526,6 +542,90 @@ export default function MindMapCanvas({
   const lodBand = getZoomBand(zoom);
   const focusNodeIds = buildFocusNodeIds(selectedNodeId, map.edges);
 
+  const nodeDepths = useMemo(
+    () => computeNodeDepths(map.nodes, map.edges),
+    [map.nodes, map.edges]
+  );
+  const childrenMap = useMemo(() => buildChildrenMap(map.edges), [map.edges]);
+  const autoHiddenNodeIds = useMemo(
+    () =>
+      getAutoHiddenNodeIds(
+        nodeDepths,
+        childrenMap,
+        expandedBranchIds,
+        MAX_VISIBLE_DEPTH
+      ),
+    [nodeDepths, childrenMap, expandedBranchIds]
+  );
+
+  // Deep search/select: expand frontier ancestors so the node becomes visible
+  useEffect(() => {
+    if (!selectedNodeId) return;
+    const depth = nodeDepths.get(selectedNodeId);
+    if (depth === undefined || depth <= MAX_VISIBLE_DEPTH) return;
+
+    setExpandedBranchIds((prev) => {
+      const next = new Set(prev);
+      let changed = false;
+      for (const [frontierId, frontierDepth] of nodeDepths) {
+        if (frontierDepth !== MAX_VISIBLE_DEPTH) continue;
+        if (next.has(frontierId)) continue;
+        const stack = [...(childrenMap.get(frontierId) || [])];
+        const seen = new Set<string>();
+        while (stack.length) {
+          const id = stack.pop()!;
+          if (seen.has(id)) continue;
+          seen.add(id);
+          if (id === selectedNodeId) {
+            next.add(frontierId);
+            changed = true;
+            break;
+          }
+          for (const child of childrenMap.get(id) || []) stack.push(child);
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [selectedNodeId, nodeDepths, childrenMap]);
+
+  const focusNodeInView = (nodeId: string) => {
+    const node = map.nodes.find((n) => n.id === nodeId);
+    if (!node) return;
+    selectNode(nodeId);
+    const { w, h } = getNodeDisplayDimensions(node, {
+      lodCompact: shouldCompactForLod(node, lodBand),
+    });
+    const centerX = node.x + w / 2;
+    const centerY = node.y + h / 2;
+    const baseWidth = 1200;
+    const baseHeight = 800;
+    const newWidth = baseWidth / zoom;
+    const newHeight = baseHeight / zoom;
+    const newViewBox = {
+      x: centerX - newWidth / 2,
+      y: centerY - newHeight / 2,
+      width: newWidth,
+      height: newHeight,
+    };
+    setViewBox(newViewBox);
+    updateViewState({ zoom, viewBox: newViewBox });
+  };
+
+  const navigateToWorldPoint = (worldX: number, worldY: number) => {
+    const baseWidth = 1200;
+    const baseHeight = 800;
+    const newWidth = baseWidth / zoom;
+    const newHeight = baseHeight / zoom;
+    const newViewBox = {
+      x: worldX - newWidth / 2,
+      y: worldY - newHeight / 2,
+      width: newWidth,
+      height: newHeight,
+    };
+    setViewBox(newViewBox);
+    updateViewState({ zoom, viewBox: newViewBox });
+  };
+
   // Convert screen coordinates to SVG coordinates
   const screenToSVG = (screenX: number, screenY: number) => {
     if (!svgRef.current) return { x: screenX, y: screenY };
@@ -866,6 +966,17 @@ export default function MindMapCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isReadOnly, editingNodeId, editingEdgeId, lastMousePosition]);
 
+  useEffect(() => {
+    if (!previewEmbedNodeId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPreviewEmbedNodeId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewEmbedNodeId]);
+
   // 모든 선택 및 편집 상태를 초기화하는 함수
   const clearAllSelections = () => {
       selectNode(null);
@@ -877,6 +988,7 @@ export default function MindMapCanvas({
     setConnectingFrom(null);
     setContextMenu(null);
     setEdgeInspectorState(null);
+    setPreviewEmbedNodeId(null);
     console.log('🧹 All selections and edit states cleared');
   };
 
@@ -1348,6 +1460,15 @@ export default function MindMapCanvas({
     if (!isDragging) {
       selectNode(nodeId);
       setEdgeInspectorState(null);
+
+      const selected = map?.nodes.find((n) => n.id === nodeId);
+      if (
+        selected?.embedUrl &&
+        shouldCompactForLod(selected, getZoomBand(zoom))
+      ) {
+        setPreviewEmbedNodeId(nodeId);
+      }
+
       // 노드 선택 시 SVG에 포커스를 강제로 설정 (requestAnimationFrame으로 다음 프레임에서 실행)
       requestAnimationFrame(() => {
         if (svgRef.current) {
@@ -2915,6 +3036,9 @@ export default function MindMapCanvas({
           const source = map.nodes.find((n) => n.id === edge.source);
           const target = map.nodes.find((n) => n.id === edge.target);
           if (!source || !target) return null;
+          if (autoHiddenNodeIds.has(source.id) || autoHiddenNodeIds.has(target.id)) {
+            return null;
+          }
 
           return (
             <Edge
@@ -2924,6 +3048,7 @@ export default function MindMapCanvas({
               targetNode={target}
               isSelected={selectedEdgeId === edge.id}
               lodBand={lodBand}
+              hierarchyDepth={nodeDepths.get(source.id) ?? 0}
               isFocusDimmed={isEdgeFocusDimmed(source.id, target.id, focusNodeIds)}
               onClick={(e) => handleEdgeSelect(e, edge.id)}
               onDoubleClick={(e) => handleEdgeDoubleClick(e, edge.id)}
@@ -2962,7 +3087,9 @@ export default function MindMapCanvas({
           })()}
 
         {/* Nodes */}
-        {map.nodes.map((node) => (
+        {map.nodes.map((node) => {
+          if (autoHiddenNodeIds.has(node.id)) return null;
+          return (
           <Node
             key={node.id}
             node={node}
@@ -3011,7 +3138,45 @@ export default function MindMapCanvas({
             onAnchorEnter={(anchorIndex) => handleAnchorEnter(node.id, anchorIndex)}
             onAnchorLeave={handleAnchorLeave}
           />
-        ))}
+          );
+        })}
+
+        {/* Depth bundle badges (+N / Hide deep) on depth=2 frontier nodes */}
+        {map.nodes.map((node) => {
+          if (autoHiddenNodeIds.has(node.id)) return null;
+          const depth = nodeDepths.get(node.id) ?? 0;
+          if (depth !== MAX_VISIBLE_DEPTH) return null;
+          const bundled = countBundledDescendants(
+            node.id,
+            nodeDepths,
+            childrenMap,
+            autoHiddenNodeIds,
+            MAX_VISIBLE_DEPTH
+          );
+          const expanded = expandedBranchIds.has(node.id);
+          if (!expanded && bundled <= 0) return null;
+          const { w, h } = getNodeDisplayDimensions(node, {
+            lodCompact: shouldCompactForLod(node, lodBand),
+          });
+          return (
+            <DepthBundleBadge
+              key={`bundle-${node.id}`}
+              x={node.x + w - (expanded ? 72 : 44)}
+              y={node.y + h + 6}
+              count={bundled}
+              expanded={expanded}
+              onToggle={(e) => {
+                e.stopPropagation();
+                setExpandedBranchIds((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(node.id)) next.delete(node.id);
+                  else next.add(node.id);
+                  return next;
+                });
+              }}
+            />
+          );
+        })}
 
         {/* Node Editor (when editing) */}
         {editingNodeId && (() => {
@@ -3542,6 +3707,54 @@ export default function MindMapCanvas({
           />
         );
       })()}
+
+      <QuickSearch
+        nodes={map.nodes}
+        selectedNodeId={selectedNodeId}
+        onJump={focusNodeInView}
+        onPreviewEmbed={(nodeId) => setPreviewEmbedNodeId(nodeId)}
+      />
+
+      <CanvasMinimap
+        nodes={map.nodes}
+        viewBox={viewBox}
+        selectedNodeId={selectedNodeId}
+        onNavigate={navigateToWorldPoint}
+      />
+
+      <AssetDrawer
+        nodes={map.nodes}
+        selectedNodeId={selectedNodeId}
+        open={assetDrawerOpen}
+        onToggle={() => setAssetDrawerOpen((prev) => !prev)}
+        onSelect={focusNodeInView}
+        onPreview={(nodeId) => setPreviewEmbedNodeId(nodeId)}
+      />
+
+      {previewEmbedNodeId
+        ? (() => {
+            const previewNode = map.nodes.find((n) => n.id === previewEmbedNodeId);
+            if (!previewNode?.embedUrl) return null;
+            return (
+              <EmbedPreview
+                node={previewNode}
+                readOnly={isReadOnly}
+                onClose={() => setPreviewEmbedNodeId(null)}
+                onRemove={
+                  isReadOnly
+                    ? undefined
+                    : () => {
+                        updateNode(previewNode.id, {
+                          embedUrl: undefined,
+                          embedType: undefined,
+                        });
+                        setPreviewEmbedNodeId(null);
+                      }
+                }
+              />
+            );
+          })()
+        : null}
 
     </div>
   );
