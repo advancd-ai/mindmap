@@ -28,17 +28,25 @@ Output will be in `dist/` directory.
 
 ## Configuration
 
-Create `.env.local`:
+Create `.env.local`. All `VITE_*` variables are listed in **[docs/ENVIRONMENT.md](../docs/ENVIRONMENT.md)**.
 
 ```bash
 VITE_API_URL=http://localhost:8787
+# Optional: skip Google login in UI (local dev)
+# VITE_DEV_MODE=true
+# Optional: AdSense
+# VITE_ADSENSE_ENABLED=false
 ```
 
-For production:
+Production example:
 
 ```bash
 VITE_API_URL=https://api.example.com
 ```
+
+### Docker / nginx image
+
+`VITE_*` is **not** baked into the JS bundle. The container entrypoint writes `/runtime-config.js` from environment variables so one image can serve every environment. See **[docs/ENVIRONMENT.md](../docs/ENVIRONMENT.md)**.
 
 ## Project Structure
 

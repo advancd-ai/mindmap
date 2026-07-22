@@ -19,7 +19,9 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: mindmap-frontend:latest
+        # Published by CI: .github/workflows/publish-ghcr.yml → ghcr.io/<GitHub owner>/mindmap-frontend
+        # Tags: latest (main), or YYYYMMDD-HHMM (UTC). Images are linux/arm64 only.
+        image: ghcr.io/advancd-ai/mindmap-frontend:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 80
@@ -47,6 +49,17 @@ spec:
           periodSeconds: 5
           timeoutSeconds: 2
           failureThreshold: 3
+        env:
+          - name: VITE_API_URL
+            valueFrom:
+              configMapKeyRef:
+                name: mindmap-config
+                key: VITE_API_URL
+          - name: VITE_ADSENSE_ENABLED
+            valueFrom:
+              configMapKeyRef:
+                name: mindmap-config
+                key: VITE_ADSENSE_ENABLED
 
 ---
 apiVersion: v1
@@ -57,7 +70,8 @@ metadata:
   labels:
     app: mindmap-frontend
 spec:
-  type: LoadBalancer
+  # External access is via Gateway API (gateway-api.yaml), not a cloud LoadBalancer per Service.
+  type: ClusterIP
   ports:
   - port: 80
     targetPort: 80
