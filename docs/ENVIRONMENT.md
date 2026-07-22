@@ -51,6 +51,9 @@ This document matches **current usage in the codebase** (`api/`, `frontend/`). D
 | `API_URL` | No | Public base URL of this API (image URLs, PDF allowlist). Fallback: `http://localhost:8787` or derived from request / `FRONTEND_URL` / `PUBLIC_URL`. |
 | `PUBLIC_URL` | No | Secondary fallback when inferring public URL (`utils/github.ts`, `git/local.ts`). |
 | `DISCORD_WEBHOOK_URL` | No | Optional Discord notifications (`routes/auth.ts`). |
+| `APP_VERSION` | No | Product SemVer for `/health` (else `api/package.json`). See [VERSIONING.md](./VERSIONING.md). |
+| `GIT_SHA` | No | Optional short commit for `/health`. |
+| `BUILD_TIME` | No | Optional ISO build time for `/health`. |
 
 ### Local Git (`GIT_PROVIDER=local`)
 
@@ -82,6 +85,9 @@ Variables must be prefixed with `VITE_` to be exposed to the client.
 | `VITE_API_URL` | No | API base URL. `api/client.ts` and other call sites default to `/api` (Vite dev proxy → backend). Set to a full URL (e.g. `https://api.example.com`) when the UI and API are on different origins. |
 | `VITE_DEV_MODE` | No | `true` → bypass Google login in UI (`App.tsx`, `store/auth.ts`, `LoginPage.tsx`). |
 | `VITE_ADSENSE_ENABLED` | No | Controls AdSense loading (`utils/adsense.ts`, `config/runtime.ts`). |
+| `VITE_APP_VERSION` | No | Product SemVer override for About (defaults from root `package.json` at Vite build). See [VERSIONING.md](./VERSIONING.md). |
+| `VITE_GIT_SHA` | No | Short commit SHA for About / runtime-config. |
+| `VITE_BUILD_TIME` | No | ISO build timestamp for About / runtime-config. |
 
 See also `frontend/src/vite-env.d.ts`.
 
@@ -121,6 +127,7 @@ To use **GitHub** instead, set `GIT_PROVIDER=github` in the ConfigMap, provide `
 
 ## Related docs
 
+- [VERSIONING.md](./VERSIONING.md)
 - [GOOGLE_OAUTH_SETUP.md](./GOOGLE_OAUTH_SETUP.md)
 - [GITHUB_SETUP.md](./GITHUB_SETUP.md)
 - [deployment/README.md](../deployment/README.md)

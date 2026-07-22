@@ -19,6 +19,7 @@ import { errorHandler } from './middleware/error-handler.js';
 import { requestId } from './middleware/request-id.js';
 import { initRedis } from './lib/redis.js';
 import type { Env } from './types.js';
+import { getProductBuildMetadata, getProductVersion } from './utils/product-version.js';
 
 // Load environment variables
 dotenv.config();
@@ -40,10 +41,13 @@ app.use(
 
 // Health check
 app.get('/health', (c) => {
+  const meta = getProductBuildMetadata();
   return c.json({
     ok: true,
     service: 'open-mindmap-api',
-    version: '0.1.0',
+    version: getProductVersion(),
+    ...(meta.gitSha ? { gitSha: meta.gitSha } : {}),
+    ...(meta.buildTime ? { buildTime: meta.buildTime } : {}),
     timestamp: new Date().toISOString(),
     mode: process.env.DEV_MODE === 'true' ? 'development' : 'production',
     redis: 'connected', // Will be checked by Redis connection

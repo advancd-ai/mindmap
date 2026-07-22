@@ -2,42 +2,35 @@
 
 ## Project Information
 - **Project Type**: Brownfield
-- **Start Date**: 2026-07-22T00:53:00+09:00
-- **Current Stage**: CONSTRUCTION - Units 1–4 complete (manual verify next)
-- **Initiative**: Canvas Information Density & Semantic Zoom UX
+- **Start Date**: 2026-07-22T08:24:24Z
+- **Current Stage**: CONSTRUCTION complete — awaiting user verify / optional commit
+- **Initiative**: Product version management & About page version display
 
 ## Workspace State
 - **Existing Code**: Yes
 - **Programming Languages**: TypeScript, JavaScript
-- **Build System**: npm (frontend + api monorepo-style packages)
-- **Project Structure**: Frontend (React/Vite/Zustand) + API (Node/Hono) + GitHub/local Git storage
-- **Reverse Engineering Needed**: Yes (completed — canvas UX focused)
-- **Workspace Root**: `/Users/choonhoson/ziin-ai/mindmap`
-
-## Code Location Rules
-- **Application Code**: Workspace root (NEVER in aidlc-docs/)
-- **Documentation**: aidlc-docs/ only
+- **Build System**: npm workspaces
+- **Workspace Root**: `/Users/choonhoson/advancd/mindmap`
 
 ## Extension Configuration
-- No extensions opted in yet
+- Security baseline: **Disabled**
+- Resiliency baseline: **Disabled**
+- Property-based testing: **Disabled**
 
-## Decisions (from requirements-questions)
-1. Plan + start Phase 1 coding
-2. Phase 1 = Semantic Zoom + Focus Mode (E)
-3. Editor + Share same LOD/focus
-4. Defer depth collapse
-5. Far media = icon + title first (toggle later)
-6. LOD live; persist zoom/pan only
-7. Success = readable ≤30% zoom AND focus dimming works
+## Decisions
+1. SoT = root `package.json` (Q1 A)
+2. About shows version + git SHA + build time (Q2 C)
+3. `/health` aligned + optional gitSha/buildTime (Q3 B)
+4. Manual bump docs only; defer CI automation (Q4 D)
+5. About footer placement (Q5 A)
 
 ## Stage Progress
 - [x] Workspace Detection
-- [x] Reverse Engineering (canvas/editor UX scope)
+- [x] Reverse Engineering (skipped)
 - [x] Requirements Analysis
+- [x] User Stories (skipped)
 - [x] Workflow Planning
-- [x] Application Design (Unit 1 — light, in construction docs)
-- [x] Construction Unit 1
-- [x] Construction Unit 2
-- [x] Construction Unit 3
-- [x] Construction Unit 4 (hierarchy)
-- [ ] Manual verification / Build and Test gate
+- [x] Application Design (skipped)
+- [x] Units Generation (skipped)
+- [x] Code Generation (product-version-about)
+- [ ] Build and Test / user verification

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AppleIcon from '../components/AppleIcon';
+import { getProductVersionInfo } from '../config/version';
 import './AboutPage.css';
 
 const highlightCardSpecs = [
@@ -44,7 +45,22 @@ const comfortSpecs = [
 ] as const;
 
 export default function AboutPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { version, gitSha, buildTime } = getProductVersionInfo();
+
+  const formattedBuildTime = (() => {
+    if (!buildTime) return '';
+    const date = new Date(buildTime);
+    if (Number.isNaN(date.getTime())) return buildTime;
+    try {
+      return new Intl.DateTimeFormat(i18n.language || 'en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
+    } catch {
+      return buildTime;
+    }
+  })();
 
   return (
     <div className="about-page page">
@@ -140,6 +156,21 @@ export default function AboutPage() {
         </ol>
       </section>
 
+      <footer className="about-version-footer" aria-label={t('about.versionLabel')}>
+        <span className="about-version-primary">
+          {t('about.versionLabel')}: v{version}
+        </span>
+        {gitSha ? (
+          <span className="about-version-meta">
+            {t('about.commitLabel')}: {gitSha}
+          </span>
+        ) : null}
+        {formattedBuildTime ? (
+          <span className="about-version-meta">
+            {t('about.buildTimeLabel')}: {formattedBuildTime}
+          </span>
+        ) : null}
+      </footer>
     </div>
   );
 }

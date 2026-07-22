@@ -277,3 +277,27 @@
   }
 }
 
+.about-version-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: center;
+  align-items: center;
+  margin: 0 clamp(24px, 5vw, 80px) 32px;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.about-version-primary {
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.about-version-meta {
+  font-variant-numeric: tabular-nums;
+}
+

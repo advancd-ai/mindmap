@@ -43,6 +43,10 @@ services:
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
       - DEV_MODE=${DEV_MODE:-false}
       - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL:-}
+      # Product version (optional; defaults to api/package.json — keep aligned with root)
+      - APP_VERSION=${APP_VERSION:-}
+      - GIT_SHA=${GIT_SHA:-}
+      - BUILD_TIME=${BUILD_TIME:-}
       # Git provider selection: github (default) or local
       - GIT_PROVIDER=${GIT_PROVIDER:-github}
       # Local Git settings (used when GIT_PROVIDER=local)
@@ -85,6 +89,9 @@ services:
     environment:
       - VITE_API_URL=${VITE_API_URL:-/api}
       - VITE_ADSENSE_ENABLED=${VITE_ADSENSE_ENABLED:-false}
+      - VITE_APP_VERSION=${VITE_APP_VERSION:-}
+      - VITE_GIT_SHA=${VITE_GIT_SHA:-}
+      - VITE_BUILD_TIME=${VITE_BUILD_TIME:-}
     depends_on:
       - api
     healthcheck:

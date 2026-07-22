@@ -11,6 +11,9 @@ declare global {
     __RUNTIME_CONFIG__?: {
       VITE_API_URL?: string;
       VITE_ADSENSE_ENABLED?: string;
+      VITE_APP_VERSION?: string;
+      VITE_GIT_SHA?: string;
+      VITE_BUILD_TIME?: string;
     };
   }
 }
