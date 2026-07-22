@@ -24,7 +24,8 @@ About (`/about`) footer shows:
 
 | Surface | Mechanism |
 |---------|-----------|
-| Local Vite | `frontend/vite.config.ts` reads root `package.json`, runs `git rev-parse --short HEAD`, sets build time |
+| Local Vite | `frontend/vite.config.ts` reads **root** `package.json` when present, else `frontend/package.json`; runs `git rev-parse --short HEAD` when `.git` exists |
+| Docker image build | Build context is usually `frontend/` only — uses `frontend/package.json` version (keep aligned with root). Git SHA is often empty at image build; set at container start via env |
 | Frontend container | Optional env → `runtime-config.js`: `VITE_APP_VERSION`, `VITE_GIT_SHA`, `VITE_BUILD_TIME` |
 | API `/health` | `APP_VERSION` (else `api/package.json`); optional `GIT_SHA` / `BUILD_TIME` (or `VITE_*` aliases) |
 
